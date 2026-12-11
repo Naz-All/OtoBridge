@@ -1,49 +1,40 @@
 <p align="center">
-  <a href="#download"><img src="docs/social-preview.jpg" alt="AA Bridge: Android Auto on CarbitLink and QDLink car screens. Reported working on Geely, Chery, Changan, BAIC and Livan." width="100%" /></a>
+  <img src="docs/logo.svg" alt="OtoBridge" width="420" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/alimorgaan/AA-Bridge/releases/latest"><img src="https://img.shields.io/github/downloads/alimorgaan/AA-Bridge/total?label=downloads&color=0F766E" alt="Downloads" /></a>
-  <a href="https://github.com/alimorgaan/AA-Bridge/stargazers"><img src="https://img.shields.io/github/stars/alimorgaan/AA-Bridge?style=flat&color=0F766E" alt="Stars" /></a>
+  <b>Android Auto on car screens that only have CarbitLink or QDLink.</b><br />
+  Free and open source. By cable or over your phone's hotspot.
 </p>
 
-AA Bridge brings Android Auto to cars whose screen only supports CarbitLink (also called EasyConnection) or QDLink phone mirroring.
+<p align="center">English · <a href="README.id.md">Bahasa Indonesia</a></p>
 
-The app runs on your phone. It starts a local Android Auto session and sends it to the car, over a USB cable or wirelessly over Wi-Fi Direct. Touches on the car screen go back to Android Auto.
-
-## Download
-
-Download [AA-Bridge.apk](https://github.com/alimorgaan/AA-Bridge/releases/latest/download/AA-Bridge.apk), the latest release. Android asks once to allow installs from your browser or chat app. The app checks for updates by itself.
-
-If AA Bridge works in your car, star this repo. It helps other owners find it.
-
-## Screenshots
+Many head units only offer CarbitLink (also called EasyConnection) or QDLink phone mirroring. OtoBridge runs on your phone, starts a local Android Auto session and sends it to the car. Touches on the car screen go back to Android Auto.
 
 <p align="center">
-  <img src="docs/screenshots/android-auto-starting.webp" alt="Android Auto starting on the screen of a 2026 Geely Emgrand" width="480" />
+  <img src="docs/screenshots/home.png" alt="OtoBridge home screen" height="420" />
 </p>
-<p align="center"><sub>2026 Geely Emgrand (head unit EC-KY-4350).</sub></p>
-<p align="center">
-  <img src="docs/screenshots/home-searching.png" alt="AA Bridge looking for the car" height="280" />
-  <img src="docs/screenshots/home-connected.jpg" alt="AA Bridge connected, with Android Auto on the car screen" height="280" />
-</p>
+
+## Status
+
+OtoBridge 2.0.0 has not been tested in a car yet. Its unit tests pass, and the app finds the phone's hotspot on a real phone. The first APK will be published after a test drive. Until then, [build it yourself](#building).
 
 ## Will it work in my car?
 
-- **Tested:** 2026 Geely Emgrand (Egypt, head unit EC-KY-4350), over cable and wireless. One other CarbitLink head unit over cable. A 2026 Geely Emgrand with QDLink over cable.
-- **Reported working by owners:** Geely Atlas Pro 2023 (CarbitLink, cable), Livan X3 Pro (CarbitLink), Chery Tiggo 8 (QDLink), BAIC BJ30 and Changan CS35 Plus.
-- **Likely to work:** cars from Geely, Chery, Jetour, BAIC, JAC, GAC and Proton whose screen has CarbitLink, EasyConnection or a "phone link" app. This list comes from adapter listings and owner guides, not from our own tests.
-- **Tried it in your car?** Open an [issue](../../issues) with the car model and year, the name of the phone-link app on the car screen, cable or wireless, and whether it worked.
+These results were reported for AA Bridge, the app OtoBridge is based on:
+
+- **Tested by its author:** 2026 Geely Emgrand, with CarbitLink over cable and wireless, and with QDLink over cable.
+- **Reported by owners:** Geely Atlas Pro 2023 (CarbitLink, cable), Livan X3 Pro (CarbitLink), Chery Tiggo 8 (QDLink), BAIC BJ30 and Changan CS35 Plus.
+
+Other cars with CarbitLink, EasyConnection or a "phone link" app may work too. If you try one, open an [issue](../../issues) with the car model and year, the name of the phone-link app on the car screen, cable or hotspot, and whether it worked.
 
 ## What you need
 
 - An Android 10 or newer phone with Android Auto
 - A car whose screen has CarbitLink, EasyConnection or QDLink
-- A USB data cable, or Wi-Fi turned on for wireless
+- A USB data cable, or your phone's hotspot
 
 ## Setup
-
-Video guide in Egyptian Arabic: [Facebook](https://www.facebook.com/AliM.morgaan/videos/opensource-carbitlink-androidauto/1194070902984423/) or [Instagram](https://www.instagram.com/reel/DfsoA1Px5fV/).
 
 The app walks you through this the first time:
 
@@ -51,22 +42,17 @@ The app walks you through this the first time:
 2. Turn on Android Auto developer mode: open Android Auto settings and tap Version 10 times.
 3. Start Android Auto's server: tap ⋮, then Start head unit server.
 4. Connect to your car:
-   - **Cable:** plug the phone into the car's USB port, then choose AA Bridge and Always.
-   - **Wireless:** tap Connect without a cable, then tap your car. Keep the car screen on the phone-link page.
+   - **Cable:** plug the phone into the car's own USB port, then choose OtoBridge and Always.
+   - **Hotspot:** turn on the phone's hotspot, join it from the car, and keep the car screen on the phone-link page. Then tap Connect without a cable.
 
-## Every drive
-
-- **Cable:** plug in. Android Auto opens on the car screen by itself.
-- **Wireless:** open AA Bridge. It finds your car and connects. You can close the app after that.
-
-Plugging in the cable while connected wirelessly switches over without restarting Android Auto. Music, navigation voice and calls play through the phone's Bluetooth to the car, so keep the phone paired with the car.
+If you have AA Bridge installed, uninstall it first. Both apps answer the same car connection.
 
 ## If something goes wrong
 
 - **"Android Auto needs a tap":** Android Auto's server stops when the phone restarts. Tap the notification, then ⋮ and Start head unit server.
 - **Stuck on "Starting…":** go to Settings → Apps → Android Auto → Force stop, then start the server again.
-- **The QDLink app opens instead:** go to Settings → Apps → QDLink → Open by default, clear it, then plug in again and choose AA Bridge.
-- **Can't find your car:** make sure the car screen is on and showing the phone-link page, Wi-Fi is on, and the phone is close by.
+- **"Charging only":** the cable or the USB port carries no data. Try a data cable in the car's own USB port.
+- **The QDLink app opens instead:** go to Settings → Apps → QDLink → Open by default, clear it, then plug in again and choose OtoBridge.
 
 ## Known limits
 
@@ -85,10 +71,21 @@ Release builds are signed only when `keystore.properties` (storeFile, storePassw
 
 ## Credits
 
-Based on [CarAALink](https://github.com/JObersi10/CarAALink) by JObersi10. The Android Auto head unit certificate comes from aasdk, see [PROVENANCE.md](app/src/main/assets/aa/PROVENANCE.md).
+OtoBridge is a modified version of other people's work, and their commits are kept in this repository's history:
+
+- [AA Bridge](https://github.com/alimorgaan/AA-Bridge) by Ali Morgan (alimorgaan), the app this one was forked from
+- [CarAALink](https://github.com/JObersi10/CarAALink) by JObersi10, which AA Bridge is based on
+- [aasdk](https://github.com/opencardev/aasdk), the source of the Android Auto head unit certificate, see [PROVENANCE.md](app/src/main/assets/aa/PROVENANCE.md)
+
+Changes since AA Bridge 1.3.0, made by Naz-All in December 2026:
+
+- Connecting over the phone's hotspot, ported from the AA Bridge 1.4.5 APK
+- Reassembly of interleaved video fragments, which caused overlapping map pictures
+- Detection of cables and ports that only charge
+- New name, app ID and update source; donation prompts removed
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE).
+GPL-3.0, see [LICENSE](LICENSE). It comes with no warranty.
 
-Android Auto is a trademark of Google LLC. AA Bridge is not affiliated with Google or the makers of CarbitLink or QDLink.
+Android Auto is a trademark of Google LLC. OtoBridge is not affiliated with Google or the makers of CarbitLink or QDLink.
