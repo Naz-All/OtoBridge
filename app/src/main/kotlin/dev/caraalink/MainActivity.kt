@@ -25,9 +25,7 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.SetupScreen
-import dev.caraalink.ui.SupportDialog
 import dev.caraalink.ui.startHotspot
-import dev.caraalink.support.SupportAsk
 import dev.caraalink.usb.isCarAccessory
 import dev.caraalink.wireless.HotspotDiscovery
 import dev.caraalink.ui.theme.AaBridgeTheme
@@ -41,11 +39,6 @@ class MainActivity : ComponentActivity() {
         private const val TAG = "MainActivity"
         private const val AUTO_CONNECT_DELAY_MS = 1_500L
     }
-
-    private var supportBanner by mutableStateOf(false)
-    private var supportPopup by mutableStateOf(false)
-    // Set where the intent arrives (onCreate/onNewIntent), read in onResume: onStart runs before onNewIntent.
-    private var carLaunchPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +54,6 @@ class MainActivity : ComponentActivity() {
         dev.caraalink.update.UpdateChecker.checkIfDue(this)
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
-        carLaunchPending = launchedByCar(intent)
         val firstScreen = if (AppSettings.setupComplete(this)) Screen.HOME else Screen.SETUP
         setContent {
             AaBridgeTheme {
@@ -82,22 +74,15 @@ class MainActivity : ComponentActivity() {
                     )
                     Screen.HOME -> HomeScreen(
                         onOpenSettings = { screen = Screen.SETTINGS },
-                        showSupportBanner = supportBanner,
-                        onOpenSupport = { supportPopup = true },
                     )
                     Screen.SETTINGS -> SettingsScreen(
                         onBack = back,
                         onHelp = { fromSettings = true; screen = Screen.HELP },
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
-                        onSupport = { supportPopup = true },
                     )
                     Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                     Screen.ABOUT -> AboutScreen(onBack = back)
                 }
-                if (supportPopup) SupportDialog(
-                    onDismiss = { supportPopup = false },
-                    onSupported = { markSupported() },
-                )
             }
         }
     }
@@ -193,22 +178,6 @@ class MainActivity : ComponentActivity() {
         startForegroundService(serviceIntent)
     }
 
-    // When the app is already running, picking it in the USB chooser delivers
-    // the attach intent here instead of onCreate.
-    override fun onResume() {
-        super.onResume()
-        val helped = AppSettings.supportHelped(this)
-        val supported = AppSettings.supported(this)
-        supportBanner = helped
-        val byCar = carLaunchPending
-        carLaunchPending = false
-        val now = System.currentTimeMillis()
-        if (!byCar && SupportAsk.isDue(helped, supported, AppSettings.supportPopupShownAt(this), now)) {
-            supportPopup = true
-            AppSettings.setSupportPopupShownAt(this, now)
-        }
-    }
-
     private val autoConnect = Runnable { connectToWhatIsThere() }
 
     override fun onStart() {
@@ -241,22 +210,12 @@ class MainActivity : ComponentActivity() {
         usb.requestPermission(accessory, PendingIntent.getActivity(this, 0, answer, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     }
 
-    /** The car's USB attach opens the app right as the driver sets off; no pop-up then. */
-    private fun launchedByCar(intent: Intent?): Boolean =
-        intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED &&
-            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
-
-    private fun markSupported() {
-        AppSettings.setSupported(this)
-        supportPopup = false
-        Toast.makeText(this, R.string.support_thanks, Toast.LENGTH_LONG).show()
-    }
-
+    // When the app is already running, picking it in the USB chooser delivers
+    // the attach intent here instead of onCreate.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         Log.i(TAG, "onNewIntent: action=${intent.action}")
-        carLaunchPending = launchedByCar(intent)
         maybeAutoStartOnAttach(intent)
         maybeStartAaTls(intent)
     }

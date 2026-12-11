@@ -168,12 +168,12 @@ fun DashLink(text: String, onClick: () -> Unit) {
     )
 }
 
-/** The author's name, under the wordmark and at the foot of Settings. */
+/** The app's version and build, under the wordmark and at the foot of Settings. */
 @Composable
 fun Byline(modifier: Modifier = Modifier) {
     // The build in every screenshot a user sends.
     Text(
-        "${stringResource(R.string.made_by)} · v${dev.caraalink.BuildConfig.VERSION_NAME} (${dev.caraalink.BuildConfig.GIT_SHA})",
+        "v${dev.caraalink.BuildConfig.VERSION_NAME} (${dev.caraalink.BuildConfig.GIT_SHA})",
         modifier, color = Dash.Muted, fontSize = 11.sp,
     )
 }
