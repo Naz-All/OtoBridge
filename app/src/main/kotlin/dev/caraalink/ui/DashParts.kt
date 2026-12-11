@@ -1,7 +1,6 @@
 package dev.caraalink.ui
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -30,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,12 +55,19 @@ fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawB
     drawRect(Brush.radialGradient(listOf(glow, Dash.Background), center = Offset(size.width / 2, size.height * 0.3f), radius = size.width * 1.1f))
 }
 
-/** The status ring: spins while searching, fills and breathes when connected, turns amber when it needs the driver. */
+/**
+ * The status ring: spins while searching, fills when connected, turns amber when it needs the driver.
+ * Only the search moves. A ring that kept breathing while connected redrew this screen 120 times a second,
+ * on the same thread that has to draw the car's picture.
+ */
 @Composable
 fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier) {
-    val motion = rememberInfiniteTransition(label = "ring")
-    val angle by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
-    val breath by motion.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breath")
+    val angle = if (mode == RingMode.SPIN) {
+        rememberInfiniteTransition(label = "ring")
+            .animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
+    } else {
+        null
+    }
     val colors = if (mode == RingMode.ALERT) listOf(Dash.Amber, Dash.Orange, Dash.Amber) else listOf(Dash.Teal, Dash.Cyan, Dash.Teal)
     val labelColor = when (mode) {
         RingMode.IDLE -> Dash.Muted
@@ -79,8 +84,8 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             if (mode == RingMode.IDLE) return@Canvas
             val brush = Brush.sweepGradient(colors)
             val sweep = if (mode == RingMode.SPIN) 95f else 360f
-            val glowAlpha = if (mode == RingMode.SPIN) 0.35f else 0.3f * breath
-            rotate(if (mode == RingMode.SPIN) angle else -90f) {
+            val glowAlpha = if (mode == RingMode.SPIN) 0.35f else 0.3f
+            rotate(angle?.value ?: -90f) {
                 // Wide faint strokes under the ring read as glow without a blur pass.
                 drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))
                 drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha, style = Stroke(width * 1.9f, cap = StrokeCap.Round))

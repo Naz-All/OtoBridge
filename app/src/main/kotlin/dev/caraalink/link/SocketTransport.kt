@@ -3,6 +3,7 @@ package dev.caraalink.link
 import android.os.Process
 import dev.caraalink.diagnostics.DiagnosticLogger
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -62,7 +63,7 @@ class SocketTransport(
         while (running.get()) {
             val socket = try { server.accept() } catch (e: IOException) { break }
             val iface = runCatching { java.net.NetworkInterface.getByInetAddress(socket.localAddress)?.name }.getOrNull()
-            if (!acceptsInterface(iface)) {
+            if (!acceptsPeer(iface, socket.inetAddress, hotspotInterfaces)) {
                 logger.log("refused tcp:$port from ${socket.remoteSocketAddress} on $iface")
                 runCatching { socket.close() }
                 continue
@@ -146,6 +147,23 @@ class SocketTransport(
     companion object {
         /** The car only reaches us over Wi-Fi Direct; anyone on the phone's other networks is refused. */
         internal fun acceptsInterface(name: String?): Boolean = name?.startsWith("p2p") == true
+
+        /** Hotspot mode: the interfaces the phone's own hotspot runs on, where the car may connect too. */
+        @Volatile
+        var hotspotInterfaces: Set<String> = emptySet()
+
+        /** Wi-Fi Direct always passes; otherwise only a private address on the phone's own hotspot does. */
+        internal fun acceptsPeer(name: String?, remote: InetAddress?, hotspots: Set<String>): Boolean =
+            acceptsInterface(name) || (name in hotspots && remote != null && isPrivateAddress(remote))
+
+        /** RFC 1918 ranges plus link-local, the only addresses a car on the hotspot gets. */
+        fun isPrivateAddress(address: InetAddress): Boolean {
+            val bytes = address.address
+            if (bytes.size != 4) return false
+            val a = bytes[0].toInt() and 0xff
+            val b = bytes[1].toInt() and 0xff
+            return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 169 && b == 254)
+        }
 
         const val PXC_PORT = 10922
         val PORTS = listOf(PXC_PORT, 10921, 10920)

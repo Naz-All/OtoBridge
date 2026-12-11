@@ -70,7 +70,6 @@ class CarSession(
             it.copy(phase = ConnectionPhase.ATTACHED, accessoryManufacturer = accessory.manufacturer,
                 accessoryModel = accessory.model, lastError = null)
         }
-        features.start()
         transport = if (accessory.manufacturer == QdTransport.MANUFACTURER) {
             QdTransport(conn, logger, this, ::onTransportClosed).also { it.start() }
         } else {
@@ -81,7 +80,6 @@ class CarSession(
 
     /** The same channels over the car's Wi-Fi Direct TCP connections; the car shows up on its first CLIENT_INFO. */
     fun startWireless() {
-        features.start()
         transport = SocketTransport(logger, channels(), ::onTransportClosed).also { it.start() }
     }
 
@@ -157,9 +155,13 @@ class CarSession(
 
     private fun openAndroidAuto() {
         if (released) return
-        if (dev.caraalink.aa.AaSessionProbe.active != null) {
-            showAaSurface()
-            return
+        dev.caraalink.aa.AaSessionProbe.active?.let { running ->
+            if (running.canHandOver) {
+                showAaSurface()
+                return
+            }
+            logger.log("openAndroidAuto: the running session is past its full picture -- restarting it for a new one")
+            running.stop()
         }
         synchronized(this) {
             if (openingAa) {

@@ -3,10 +3,9 @@ package dev.caraalink.ui
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
-import dev.caraalink.wireless.RememberedCar
 import dev.caraalink.connection.ConnectionPhase
 
-enum class HomeState { READY, NEEDS_TAP, CONNECTED, SEARCHING, CONNECTING, NOT_FOUND, WIFI_OFF }
+enum class HomeState { READY, NEEDS_TAP, CONNECTED, SEARCHING, CONNECTING, NOT_FOUND, WIFI_OFF, HOTSPOT_OFF }
 
 /** The server comes first: without it nothing works, car or not. */
 fun homeState(serverRunning: Boolean, carConnected: Boolean, wireless: WirelessPhase = WirelessPhase.IDLE): HomeState = when {
@@ -16,15 +15,13 @@ fun homeState(serverRunning: Boolean, carConnected: Boolean, wireless: WirelessP
     wireless == WirelessPhase.CONNECTING -> HomeState.CONNECTING
     wireless == WirelessPhase.NOT_FOUND || wireless == WirelessPhase.FAILED -> HomeState.NOT_FOUND
     wireless == WirelessPhase.WIFI_OFF -> HomeState.WIFI_OFF
+    wireless == WirelessPhase.HOTSPOT_OFF -> HomeState.HOTSPOT_OFF
     else -> HomeState.READY
 }
 
-/** The car the last search was for, so Try again doesn't silently switch to the remembered one. */
-fun carToRetry(snapshot: ConnectionSnapshot, remembered: RememberedCar?): RememberedCar? = snapshot.target ?: remembered
-
-/** Opening the app connects to the remembered car, unless a cable or wireless attempt is already running. */
-fun shouldAutoConnect(snapshot: ConnectionSnapshot, hasRememberedCar: Boolean): Boolean =
-    hasRememberedCar && snapshot.link == CarLink.NONE && !snapshot.phase.isCarConnected() && snapshot.wireless in setOf(
+/** Opening the app connects by itself, unless a cable or wireless attempt is already running. */
+fun shouldAutoConnect(snapshot: ConnectionSnapshot): Boolean =
+    snapshot.link == CarLink.NONE && !snapshot.phase.isCarConnected() && snapshot.wireless in setOf(
         WirelessPhase.IDLE, WirelessPhase.NOT_FOUND, WirelessPhase.FAILED, WirelessPhase.WIFI_OFF,
     )
 

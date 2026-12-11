@@ -117,6 +117,16 @@ class AaSessionProbe(
     @Volatile
     private var cachedKeyframe: ByteArray? = null
 
+    @Volatile
+    private var framesSinceKeyframe = 0
+
+    /**
+     * Whether a new decoder can join this session and get a true picture. Every frame after the keyframe only
+     * says what changed, so a decoder that missed some draws the new map over the old one until the next
+     * keyframe, which Android Auto rarely sends.
+     */
+    val canHandOver: Boolean get() = framesSinceKeyframe == 0
+
     /** Wall-clock time of the last video DATA frame actually received. */
     @Volatile
     var lastVideoFrameAt: Long = 0L
@@ -540,7 +550,7 @@ class AaSessionProbe(
                     // Only log those when the sniffer toggle is on; everything else
                     // (open/setup/focus messages) is rare enough to always log.
                     val sniffing = dev.caraalink.settings.AppSettings.verboseLogging(context)
-                    if (chId != AaFraming.MSG_MEDIA_DATA || sniffing) {
+                    if ((chId != AaFraming.MSG_MEDIA_DATA && chId != AaFraming.MSG_AV_MEDIA_ACK) || sniffing) {
                         val hex = if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(chBody) else ""
                         logger.log(
                             "MESSAGE on ${AaFraming.channelName(message.channelId)} " +
@@ -627,7 +637,12 @@ class AaSessionProbe(
                             var ts = 0L
                             for (i in 0 until 8) ts = (ts shl 8) or (chBody[i].toLong() and 0xFF)
                             val frame = chBody.copyOfRange(8, chBody.size)
-                            if (containsIdr(frame)) cachedKeyframe = frame
+                            if (containsIdr(frame)) {
+                                cachedKeyframe = frame
+                                framesSinceKeyframe = 0
+                            } else {
+                                framesSinceKeyframe++
+                            }
                             lastVideoFrameAt = System.currentTimeMillis()
                             hasReceivedVideo = true
                             videoThisConnection = true

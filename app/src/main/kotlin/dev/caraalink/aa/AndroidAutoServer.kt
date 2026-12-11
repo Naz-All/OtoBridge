@@ -19,6 +19,11 @@ object AndroidAutoServer {
     private const val CHANNEL_ID = "aa_needs_tap"
     private const val NOTIFICATION_ID = 3
 
+    /** A struggling phone once held a notification call for 36 s; on the main thread that froze the car's picture. */
+    private val notifier = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "aa-notifier").apply { isDaemon = true }
+    }
+
     fun isRunning(): Boolean = CarSession.isListening(PORT)
 
     /** Only a waiting car reopens Android Auto by itself; Closed waits for the driver. */
@@ -42,7 +47,9 @@ object AndroidAutoServer {
         return runCatching { context.startActivity(intent) }.isSuccess
     }
 
-    fun notifyNeedsTap(context: Context, notResponding: Boolean = false) {
+    fun notifyNeedsTap(context: Context, notResponding: Boolean = false) = notifier.execute { postNeedsTap(context, notResponding) }
+
+    private fun postNeedsTap(context: Context, notResponding: Boolean) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_HIGH),
@@ -71,7 +78,7 @@ object AndroidAutoServer {
         runCatching { manager.notify(NOTIFICATION_ID, notification) }
     }
 
-    fun cancelNeedsTap(context: Context) {
-        context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+    fun cancelNeedsTap(context: Context) = notifier.execute {
+        runCatching { context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID) }
     }
 }

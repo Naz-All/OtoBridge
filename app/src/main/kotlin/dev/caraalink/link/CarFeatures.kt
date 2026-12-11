@@ -22,9 +22,10 @@ class CarFeatures(private val context: Context) {
 
     @Volatile private var last: Location? = null
     private val listener = LocationListener { last = it }
-    private var started = false
+    @Volatile private var started = false
 
-    fun start() {
+    /** Turned on by the car's first QUERY_GPS: one that never asks (CarbitLink in a Suzuki XL7) must not keep GPS on all drive. */
+    private fun startLocation() {
         if (started || !hasLocation()) return
         val lm = context.getSystemService(LocationManager::class.java)
         try {
@@ -50,6 +51,7 @@ class CarFeatures(private val context: Context) {
     }
 
     private fun gps(): JSONObject {
+        startLocation()
         val loc = last ?: return JSONObject().put("status", false)
         return JSONObject()
             .put("status", true)

@@ -36,18 +36,19 @@ class AppStateTest {
         assertEquals(HomeState.NOT_FOUND, homeState(true, false, WirelessPhase.NOT_FOUND))
         assertEquals(HomeState.NOT_FOUND, homeState(true, false, WirelessPhase.FAILED))
         assertEquals(HomeState.WIFI_OFF, homeState(true, false, WirelessPhase.WIFI_OFF))
+        assertEquals(HomeState.HOTSPOT_OFF, homeState(true, false, WirelessPhase.HOTSPOT_OFF))
         assertEquals(HomeState.CONNECTED, homeState(true, true, WirelessPhase.IDLE))
     }
 
     @Test
     fun autoConnectOnlyWhenIdle() {
         val idle = ConnectionSnapshot()
-        assertTrue(shouldAutoConnect(idle, hasRememberedCar = true))
-        assertTrue(shouldAutoConnect(idle.copy(wireless = WirelessPhase.NOT_FOUND), true))
-        assertFalse(shouldAutoConnect(idle, hasRememberedCar = false))
-        assertFalse(shouldAutoConnect(idle.copy(link = CarLink.CABLE), true))
-        assertFalse(shouldAutoConnect(idle.copy(link = CarLink.WIRELESS, wireless = WirelessPhase.SEARCHING), true))
-        assertFalse(shouldAutoConnect(idle.copy(wireless = WirelessPhase.CONNECTING), true))
+        assertTrue(shouldAutoConnect(idle))
+        assertTrue(shouldAutoConnect(idle.copy(wireless = WirelessPhase.NOT_FOUND)))
+        assertFalse(shouldAutoConnect(idle.copy(link = CarLink.CABLE)))
+        assertFalse(shouldAutoConnect(idle.copy(link = CarLink.WIRELESS, wireless = WirelessPhase.SEARCHING)))
+        assertFalse(shouldAutoConnect(idle.copy(wireless = WirelessPhase.CONNECTING)))
+        assertFalse(shouldAutoConnect(idle.copy(wireless = WirelessPhase.HOTSPOT_OFF)))
     }
 
     @Test
@@ -61,14 +62,6 @@ class AppStateTest {
     @Test
     fun autoConnectNeverBesideACableSession() {
         val cableAfterRetry = ConnectionSnapshot(phase = dev.caraalink.connection.ConnectionPhase.STREAMING)
-        assertFalse(shouldAutoConnect(cableAfterRetry, hasRememberedCar = true))
-    }
-
-    @Test
-    fun retriesTheCarTheServiceWasLookingFor() {
-        val picked = dev.caraalink.wireless.RememberedCar("Car B", "02:bb:bb:bb:bb:bb")
-        val remembered = dev.caraalink.wireless.RememberedCar("Car A", "02:aa:aa:aa:aa:aa")
-        assertEquals(picked, carToRetry(ConnectionSnapshot(target = picked), remembered))
-        assertEquals(remembered, carToRetry(ConnectionSnapshot(), remembered))
+        assertFalse(shouldAutoConnect(cableAfterRetry))
     }
 }

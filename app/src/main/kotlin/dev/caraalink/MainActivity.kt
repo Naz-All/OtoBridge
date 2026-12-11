@@ -1,5 +1,6 @@
 package dev.caraalink
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
@@ -22,20 +23,23 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
-import dev.caraalink.ui.NearbyCarsScreen
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.SupportDialog
+import dev.caraalink.ui.startHotspot
 import dev.caraalink.support.SupportAsk
+import dev.caraalink.usb.isCarAccessory
+import dev.caraalink.wireless.HotspotDiscovery
 import dev.caraalink.ui.theme.AaBridgeTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY }
+enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        private const val AUTO_CONNECT_DELAY_MS = 1_500L
     }
 
     private var supportBanner by mutableStateOf(false)
@@ -63,22 +67,21 @@ class MainActivity : ComponentActivity() {
             AaBridgeTheme {
                 var screen by rememberSaveable { mutableStateOf(firstScreen) }
                 var fromSettings by rememberSaveable { mutableStateOf(false) }
-                var nearbyFrom by rememberSaveable { mutableStateOf(Screen.HOME) }
                 val back = {
                     screen = when {
-                        screen == Screen.NEARBY -> nearbyFrom
                         fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
                         else -> Screen.HOME
                     }
                     if (screen == Screen.HOME) fromSettings = false
                 }
-                val openNearby = { from: Screen -> nearbyFrom = from; screen = Screen.NEARBY }
                 BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
                 when (screen) {
-                    Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME }, onOpenNearby = { openNearby(Screen.SETUP) })
+                    Screen.SETUP -> SetupScreen(
+                        onDone = { screen = Screen.HOME },
+                        onConnectWireless = { startHotspot(this); screen = Screen.HOME },
+                    )
                     Screen.HOME -> HomeScreen(
                         onOpenSettings = { screen = Screen.SETTINGS },
-                        onOpenNearby = { openNearby(Screen.HOME) },
                         showSupportBanner = supportBanner,
                         onOpenSupport = { supportPopup = true },
                     )
@@ -90,7 +93,6 @@ class MainActivity : ComponentActivity() {
                     )
                     Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                     Screen.ABOUT -> AboutScreen(onBack = back)
-                    Screen.NEARBY -> NearbyCarsScreen(onBack = back, onConnecting = { screen = Screen.HOME })
                 }
                 if (supportPopup) SupportDialog(
                     onDismiss = { supportPopup = false },
@@ -176,9 +178,15 @@ class MainActivity : ComponentActivity() {
         if (intent?.action != UsbManager.ACTION_USB_ACCESSORY_ATTACHED) return
         val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (dev.caraalink.ui.isRepeatedAttach(recreated || fromRecents, dev.caraalink.connection.ConnectionStateHolder.snapshot)) return
+        // The answer to connectToWhatIsThere's own permission question comes back here too.
+        if (!intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, true)) return
         @Suppress("DEPRECATION")
         val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY) ?: return
         Log.i(TAG, "maybeAutoStartOnAttach: launched via attach intent, starting car session")
+        startCable(accessory)
+    }
+
+    private fun startCable(accessory: UsbAccessory) {
         val serviceIntent = Intent(this, UsbLinkForegroundService::class.java)
             .setAction(UsbLinkForegroundService.ACTION_START_SESSION)
             .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
@@ -201,14 +209,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val autoConnect = Runnable { connectToWhatIsThere() }
+
     override fun onStart() {
         super.onStart()
-        // Opening the app connects to the remembered car; the cable and a running attempt both win.
-        // Without Nearby devices the scan can only fail; Home's Connect without a cable asks for it instead.
-        val canScan = checkSelfPermission(dev.caraalink.ui.NEARBY_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (canScan && dev.caraalink.ui.shouldAutoConnect(dev.caraalink.connection.ConnectionStateHolder.snapshot, AppSettings.wirelessCar(this) != null)) {
-            dev.caraalink.ui.startWireless(this)
+        // Late enough that a plug-in which opened the app has already started its own session.
+        window.decorView.postDelayed(autoConnect, AUTO_CONNECT_DELAY_MS)
+    }
+
+    override fun onStop() {
+        window.decorView.removeCallbacks(autoConnect)
+        super.onStop()
+    }
+
+    /** The car's cable first, then this phone's hotspot. A car plugged in before the app was opened sends no second event. */
+    private fun connectToWhatIsThere() {
+        if (!dev.caraalink.ui.shouldAutoConnect(dev.caraalink.connection.ConnectionStateHolder.snapshot)) return
+        val usb = getSystemService(UsbManager::class.java)
+        val plugged = usb.accessoryList?.firstOrNull()
+        Log.i(TAG, "connectToWhatIsThere: accessory=${plugged?.manufacturer}/${plugged?.model}")
+        if (plugged != null && isCarAccessory(plugged)) {
+            if (usb.hasPermission(plugged)) startCable(plugged) else askForCable(usb, plugged)
+        } else if (HotspotDiscovery.hotspotNetworks(this).isNotEmpty()) {
+            startHotspot(this)
         }
+    }
+
+    private fun askForCable(usb: UsbManager, accessory: UsbAccessory) {
+        val answer = Intent(this, MainActivity::class.java).setAction(UsbManager.ACTION_USB_ACCESSORY_ATTACHED)
+        // Mutable: Android adds the accessory and the driver's answer to it.
+        usb.requestPermission(accessory, PendingIntent.getActivity(this, 0, answer, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     }
 
     /** The car's USB attach opens the app right as the driver sets off; no pop-up then. */

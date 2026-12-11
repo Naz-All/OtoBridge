@@ -68,8 +68,8 @@ class AaTlsChannel(
         body.copyInto(plain, 2)
         val cipher = wrap(plain)
         val frame = AaFraming.frame(channelId, AaFraming.FRAME_BULK, AaFraming.ENCRYPTION_ENCRYPTED, messageType, cipher)
-        // One ack per video/audio frame is dozens of lines a second; failures are still logged by the caller.
-        if (messageId != AaFraming.MSG_AV_MEDIA_ACK) {
+        // Acks and microphone audio are dozens of lines a second each; failures are still logged by the caller.
+        if (messageId != AaFraming.MSG_AV_MEDIA_ACK && messageId != AaFraming.MSG_MEDIA_DATA) {
             logger.log(
                 "TX ${AaFraming.controlMessageName(messageId)} on ${AaFraming.channelName(channelId)} " +
                     "encrypted plain=${plain.size}B cipher=${cipher.size}B",
@@ -87,29 +87,31 @@ class AaTlsChannel(
         output.flush()
     }
 
-    /** Reads frames until one full message has been assembled and decrypted. */
-    fun receiveMessage(): Message {
-        var channelId = -1
-        var messageType = AaFraming.MESSAGE_SPECIFIC
-        var expectedTotal = -1
+    /** One channel's message while its frames are still arriving. */
+    private class Partial(val messageType: Int) {
+        val bytes = ByteArrayOutputStream()
         var frames = 0
-        val acc = ByteArrayOutputStream()
+    }
 
+    private val partials = HashMap<Int, Partial>()
+
+    /**
+     * Reads frames until one full message has been assembled and decrypted.
+     *
+     * A message too big for one frame arrives as FIRST, MIDDLE, LAST, and other channels' frames may sit
+     * between them, so each channel fills its own buffer (as aasdk does). One shared buffer ended a big Maps
+     * picture at the next microphone ack and dropped the rest, and the car then drew every later change on
+     * top of an old picture: eight times in 35 s of zooming.
+     */
+    fun receiveMessage(): Message {
         while (true) {
             val frame = readFrame()
-            frames++
-            if (channelId < 0) {
-                channelId = frame.channelId
-                messageType = frame.messageType
-            }
-            if (frame.isFirst) expectedTotal = frame.totalSize
-
+            // Every frame goes through TLS in arrival order, whatever channel it is on.
             val plain = if (frame.encryption == AaFraming.ENCRYPTION_ENCRYPTED) {
                 unwrap(frame.payload)
             } else {
                 frame.payload
             }
-            acc.write(plain)
 
             // DiagnosticLogger.log() does a synchronous file open+append per
             // call. Video (and once active, mic) frames arrive dozens of
@@ -129,16 +131,33 @@ class AaTlsChannel(
                 )
             }
 
-            // A message ends at its LAST frame. Do NOT compare accumulated
-            // plaintext length against totalSize on encrypted frames: totalSize
-            // counts ciphertext, so the plaintext is always shorter (TLS
-            // overhead) and the loop would block forever waiting for bytes that
-            // already arrived.
-            if (frame.isLast) break
-            if (frames > 512) error("message did not terminate after $frames frames")
+            assemble(frame, plain)?.let { return it }
         }
+    }
 
-        return Message(channelId, messageType, acc.toByteArray(), frames)
+    /**
+     * Adds one decrypted frame; returns the message it completes, or null while more frames are due.
+     *
+     * A message ends at its LAST frame. Do NOT compare accumulated plaintext length against totalSize on
+     * encrypted frames: totalSize counts ciphertext, so the plaintext is always shorter (TLS overhead) and
+     * the loop would block forever waiting for bytes that already arrived.
+     */
+    private fun assemble(frame: AaFraming.Frame, plain: ByteArray): Message? {
+        if (frame.isFirst && frame.isLast) return Message(frame.channelId, frame.messageType, plain, 1)
+        if (frame.isFirst) partials[frame.channelId] = Partial(frame.messageType)
+        val partial = partials[frame.channelId]
+        if (partial == null) {
+            logger.log("dropped a ${AaFraming.frameTypeName(frame.frameType)} frame on ${AaFraming.channelName(frame.channelId)} with no FIRST")
+            return null
+        }
+        partial.bytes.write(plain)
+        partial.frames++
+        if (!frame.isLast) {
+            if (partial.frames > 512) error("message did not terminate after ${partial.frames} frames")
+            return null
+        }
+        partials.remove(frame.channelId)
+        return Message(frame.channelId, partial.messageType, partial.bytes.toByteArray(), partial.frames)
     }
 
     /**

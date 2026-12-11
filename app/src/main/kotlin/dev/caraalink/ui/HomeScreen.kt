@@ -6,9 +6,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,13 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -54,11 +47,10 @@ import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
+import dev.caraalink.usb.rememberChargeOnly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -109,16 +101,17 @@ fun BrandBar(modifier: Modifier = Modifier) {
     }
 }
 
-/** Starts the wireless search: the remembered car, or [address] when the driver picked one. */
-fun startWireless(context: Context, address: String? = null, name: String? = null) {
-    val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_START_WIRELESS)
-    if (address != null) intent.putExtra(UsbLinkForegroundService.EXTRA_CAR_ADDRESS, address).putExtra(UsbLinkForegroundService.EXTRA_CAR_NAME, name)
-    context.startForegroundService(intent)
+/** Wireless means this phone's own hotspot: the car joins it and Android Auto follows. */
+fun startHotspot(context: Context) {
+    context.startForegroundService(
+        Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_START_HOTSPOT),
+    )
 }
 
-private fun retryWireless(context: Context, connection: ConnectionSnapshot) {
-    val car = carToRetry(connection, AppSettings.wirelessCar(context))
-    startWireless(context, car?.address, car?.name)
+/** The hotspot page itself where the phone has one, else the network settings above it. */
+private fun openHotspotSettings(context: Context) {
+    val page = Intent("android.settings.TETHER_SETTINGS")
+    runCatching { context.startActivity(page) }.onFailure { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
 }
 
 private fun stopLink(context: Context) {
@@ -126,15 +119,14 @@ private fun stopLink(context: Context) {
 }
 
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupportBanner: Boolean, onOpenSupport: () -> Unit) {
-    val context = LocalContext.current
+fun HomeScreen(onOpenSettings: () -> Unit, showSupportBanner: Boolean, onOpenSupport: () -> Unit) {
     val serverRunning = rememberServerRunning()
     val connection = rememberConnection()
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
-    val searchName = carToRetry(connection, AppSettings.wirelessCar(context))?.name
-    val carName = connection.carName ?: searchName ?: stringResource(R.string.state_connected)
-    val alert = state == HomeState.NEEDS_TAP || state == HomeState.NOT_FOUND || state == HomeState.WIFI_OFF
+    val chargeOnly = rememberChargeOnly()
+    val carName = connection.carName ?: stringResource(R.string.state_connected)
+    val alert = state == HomeState.NEEDS_TAP || state == HomeState.NOT_FOUND || state == HomeState.WIFI_OFF || state == HomeState.HOTSPOT_OFF
 
     Column(
         Modifier
@@ -165,19 +157,17 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupport
                 HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap))
                 HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found))
                 HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
+                HomeState.HOTSPOT_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_hotspot_off))
             }
             Spacer(Modifier.height(22.dp))
             val title = when (state) {
                 HomeState.READY -> stringResource(R.string.home_ready_title)
                 HomeState.NEEDS_TAP -> stringResource(R.string.home_needs_tap_title)
                 HomeState.CONNECTED -> carName
-                HomeState.SEARCHING, HomeState.CONNECTING -> searchName ?: stringResource(R.string.nearby_your_car)
-                HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
-                    stringResource(R.string.home_failed_title, searchName ?: "")
-                } else {
-                    stringResource(R.string.home_not_found_title)
-                }
+                HomeState.SEARCHING, HomeState.CONNECTING -> stringResource(R.string.nearby_your_car)
+                HomeState.NOT_FOUND -> stringResource(R.string.home_not_found_title)
                 HomeState.WIFI_OFF -> stringResource(R.string.home_wifi_off_title)
+                HomeState.HOTSPOT_OFF -> stringResource(R.string.home_hotspot_off_title)
             }
             val body = when (state) {
                 HomeState.READY -> R.string.home_ready_body
@@ -187,6 +177,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupport
                 HomeState.CONNECTING -> R.string.home_connecting_body
                 HomeState.NOT_FOUND -> R.string.home_not_found_body
                 HomeState.WIFI_OFF -> R.string.home_wifi_off_body
+                HomeState.HOTSPOT_OFF -> R.string.home_hotspot_off_body
             }
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Dash.Text, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
@@ -195,8 +186,10 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupport
                 Spacer(Modifier.height(20.dp))
                 MenuHint(stringResource(R.string.menu_start_server))
             }
-            if (state == HomeState.NOT_FOUND) {
-                connection.suggestion?.let { found -> Spacer(Modifier.height(18.dp)); SuggestionTile(found.name) { startWireless(context, found.address, found.name) } }
+            // The car's cable can't work like this, and the phone otherwise just looks like it is charging.
+            if (chargeOnly && !carConnected) {
+                Spacer(Modifier.height(18.dp))
+                Text(stringResource(R.string.home_charge_only), style = MaterialTheme.typography.bodyMedium, color = Dash.Amber, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -215,14 +208,14 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupport
                     ),
                     when {
                         carConnected -> Lamp.ON
-                        state == HomeState.WIFI_OFF -> Lamp.ALERT
+                        state == HomeState.WIFI_OFF || state == HomeState.HOTSPOT_OFF -> Lamp.ALERT
                         else -> Lamp.OFF
                     },
                 )
                 Telltale(painterResource(R.drawable.ic_car), stringResource(R.string.tile_car), if (carConnected) Lamp.ON else Lamp.OFF)
             }
             Spacer(Modifier.height(16.dp))
-            HomeActions(state, connection, onOpenNearby)
+            HomeActions(state, connection)
             SendLogsLink()
         }
     }
@@ -230,22 +223,23 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupport
 
 /** The main and secondary actions; each state offers its own next step. */
 @Composable
-private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpenNearby: () -> Unit) {
+private fun HomeActions(state: HomeState, connection: ConnectionSnapshot) {
     val context = LocalContext.current
     when (state) {
-        HomeState.READY -> GlowButton(stringResource(R.string.home_connect_wireless), onOpenNearby)
-        HomeState.SEARCHING, HomeState.CONNECTING -> DashLink(stringResource(R.string.home_use_another_car), onOpenNearby)
+        HomeState.READY -> GlowButton(stringResource(R.string.home_connect_wireless), { startHotspot(context) })
+        HomeState.SEARCHING, HomeState.CONNECTING -> DashLink(stringResource(R.string.fgs_stop)) { stopLink(context) }
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) DashLink(stringResource(R.string.home_disconnect)) { stopLink(context) }
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
-        HomeState.NOT_FOUND -> {
-            GlowButton(stringResource(R.string.home_try_again), { retryWireless(context, connection) })
-            Spacer(Modifier.height(4.dp))
-            DashLink(stringResource(R.string.home_choose_car), onOpenNearby)
-        }
+        HomeState.NOT_FOUND -> GlowButton(stringResource(R.string.home_try_again), { startHotspot(context) })
         HomeState.WIFI_OFF -> {
             AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
             Spacer(Modifier.height(4.dp))
-            DashLink(stringResource(R.string.home_try_again)) { retryWireless(context, connection) }
+            DashLink(stringResource(R.string.home_try_again)) { startHotspot(context) }
+        }
+        HomeState.HOTSPOT_OFF -> {
+            AmberButton(stringResource(R.string.home_hotspot_settings), { openHotspotSettings(context) })
+            Spacer(Modifier.height(4.dp))
+            DashLink(stringResource(R.string.fgs_stop)) { stopLink(context) }
         }
     }
 }
@@ -262,24 +256,5 @@ fun SendLogsLink() {
                 .onSuccess { context.startActivity(Intent.createChooser(it, null)) }
                 .onFailure { Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show() }
         }
-    }
-}
-
-/** A device with the remembered car's name, one tap away. */
-@Composable
-private fun SuggestionTile(name: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Dash.Tile)
-            .border(1.dp, Dash.Teal.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(R.drawable.ic_car), contentDescription = null, tint = Dash.Teal)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.home_found_nearby, name), color = Dash.Text, style = MaterialTheme.typography.bodyLarge)
     }
 }
