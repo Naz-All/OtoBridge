@@ -28,8 +28,8 @@ import java.net.URL
  */
 object UpdateChecker {
 
-    private const val OWNER = "alimorgaan"
-    private const val REPO = "AA-Bridge"
+    private const val OWNER = "Naz-All"
+    private const val REPO = "OtoBridge"
     private const val CHANNEL_ID = "app_updates"
     private const val NOTIFICATION_ID = 4
 
@@ -60,12 +60,6 @@ object UpdateChecker {
         }, "UpdateChecker").start()
     }
 
-    /**
-     * Returns info for a newer tagged release, else null. `/releases/latest`
-     * is a hard 404 (not an empty list) when the repo has never had a single
-     * Release published. That's "nothing to compare against", not a
-     * failure -- treated as up to date, no error surfaced.
-     */
     /** Dotted version numbers compared part by part, so 1.10 beats 1.9; missing parts count as 0. */
     internal fun isNewer(latest: String, installed: String): Boolean {
         fun parts(v: String) = v.split('.').map { part -> part.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
@@ -78,6 +72,12 @@ object UpdateChecker {
         return false
     }
 
+    /**
+     * Returns info for a newer tagged release, else null. `/releases/latest`
+     * is a hard 404 (not an empty list) when the repo has never had a single
+     * Release published. That's "nothing to compare against", not a
+     * failure -- treated as up to date, no error surfaced.
+     */
     private fun checkLatestRelease(): UpdateInfo? {
         val body = get("https://api.github.com/repos/$OWNER/$REPO/releases/latest") ?: return null
         val json = JSONObject(body)
@@ -159,7 +159,7 @@ object UpdateChecker {
         dest.delete()
         val request = DownloadManager.Request(Uri.parse(apkUrl))
             .setTitle(title)
-            .setDescription("Downloading AA Bridge update")
+            .setDescription("Downloading OtoBridge update")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationUri(Uri.fromFile(dest))
         val manager = context.getSystemService(DownloadManager::class.java)

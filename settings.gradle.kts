@@ -12,6 +12,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CarAALink"
+rootProject.name = "OtoBridge"
 include(":app")
 include(":protocol")

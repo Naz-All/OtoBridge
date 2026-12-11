@@ -178,7 +178,7 @@ fun Byline(modifier: Modifier = Modifier) {
     )
 }
 
-/** "AA BRIDGE" wordmark with the settings gear. */
+/** "OTOBRIDGE" wordmark with the settings gear. */
 @Composable
 fun DashTopBar(onOpenSettings: () -> Unit) {
     Row(

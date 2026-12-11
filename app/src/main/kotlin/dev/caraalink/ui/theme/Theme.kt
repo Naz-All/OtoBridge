@@ -49,6 +49,6 @@ private val Type = Base.copy(
 )
 
 @Composable
-fun AaBridgeTheme(content: @Composable () -> Unit) {
+fun OtoBridgeTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = Scheme, typography = Type, content = content)
 }
