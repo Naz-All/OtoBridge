@@ -58,6 +58,7 @@ Kalau AA Bridge masih terpasang, hapus dulu. Keduanya menjawab sambungan mobil y
 
 - Mode developer Android Auto bukan fitur resmi, jadi update Android Auto bisa membuatnya berhenti jalan.
 - Mobil dengan QDLink hanya bisa lewat kabel.
+- Keyboard di layar mobil muncul saat mobil berhenti, diukur dari kecepatan GPS HP, karena CarbitLink tidak mengirim kecepatan mobil. Tanpa sinyal GPS, misalnya di terowongan atau parkiran bawah tanah, keyboard tetap terkunci.
 
 ## Build
 

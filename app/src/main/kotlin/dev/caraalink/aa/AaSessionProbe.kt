@@ -68,6 +68,13 @@ class AaSessionProbe(
         private const val SHUTDOWN_ACK_TIMEOUT_MS = 1_000L
         private const val SENSOR_NIGHT_MODE = 10L
 
+        /** DrivingStatus bits: no video, keyboard, setup screens or long messages. Voice stays allowed. */
+        private const val DRIVING_RESTRICTED = 1 or 2 or 8 or 16
+
+        /** SensorBatch{driving_status (13) = DrivingStatusData{status}}; 0 is UNRESTRICTED. */
+        internal fun drivingStatus(parked: Boolean): ByteArray =
+            AaProtobuf.Writer().message(13, AaProtobuf.Writer().int(1, if (parked) 0 else DRIVING_RESTRICTED).build()).build()
+
         @Volatile
         var active: AaSessionProbe? = null
             private set
@@ -187,6 +194,9 @@ class AaSessionProbe(
 
     @Volatile
     private var micCapture: AaMicCapture? = null
+
+    /** Started when the phone asks for the driving-status sensor; decides whether AA may show its keyboard. */
+    private var parkedSensor: ParkedSensor? = null
 
     @Volatile
     private var audioPlayer: AaAudioPlayer? = null
@@ -523,6 +533,17 @@ class AaSessionProbe(
             var lastPingSentAt = System.currentTimeMillis()
             var nightSensorStarted = false
             var nightSent: Boolean? = null
+            var drivingSensorStarted = false
+            var parkedSent: Boolean? = null
+            // Without a driving status AA assumes the car is moving: no keyboard and no setup screens, even when parked.
+            fun sendDrivingIfChanged() {
+                val parked = parkedSensor?.isParked() ?: false
+                if (parked == parkedSent) return
+                parkedSent = parked
+                logger.log("TX SENSOR_EVENT driving=${if (parked) "unrestricted (parked)" else "restricted"}")
+                runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, drivingStatus(parked)) }
+                    .onFailure { logger.log("SENSOR_EVENT send failed: $it") }
+            }
             fun sendNightIfChanged() {
                 val night = NightMode.current(context) ?: return
                 if (night == nightSent) return
@@ -534,6 +555,7 @@ class AaSessionProbe(
             }
             while ((running.get() || draining) && (everEstablished || index < config.maxMessages)) {
                 index++
+                if (drivingSensorStarted) sendDrivingIfChanged()
                 if (System.currentTimeMillis() - lastPingSentAt > 5_000) {
                     lastPingSentAt = System.currentTimeMillis()
                     sendPing(channel)
@@ -753,6 +775,11 @@ class AaSessionProbe(
                             nightSensorStarted = true
                             sendNightIfChanged()
                         }
+                        if (sensorType == AaServiceDiscovery.SENSOR_DRIVING_STATUS_DATA.toLong() && !drivingSensorStarted) {
+                            drivingSensorStarted = true
+                            parkedSensor = ParkedSensor(context).also { it.start() }
+                            sendDrivingIfChanged()
+                        }
                     }
                     continue
                 }
@@ -828,6 +855,8 @@ class AaSessionProbe(
             cachedKeyframe = null
             micCapture?.stop()
             micCapture = null
+            parkedSensor?.stop()
+            parkedSensor = null
             audioPlayer?.stop()
             audioPlayer = null
             runCatching { socket?.close() }

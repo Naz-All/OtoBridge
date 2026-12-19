@@ -58,6 +58,7 @@ If you have AA Bridge installed, uninstall it first. Both apps answer the same c
 
 - Android Auto's developer mode is not an official feature, so an Android Auto update can break it.
 - QDLink cars work over cable only.
+- The car-screen keyboard follows the phone's GPS speed, since CarbitLink does not report the car's speed. It stays locked without a GPS fix, for example in a tunnel or an underground car park.
 
 ## Building
 
@@ -83,6 +84,7 @@ Changes since AA Bridge 1.3.0, made by Naz-All in December 2026:
 - Reassembly of interleaved video fragments, which caused overlapping map pictures
 - Detection of cables and ports that only charge
 - New name, app ID and update source; donation prompts removed
+- Android Auto's keyboard on the car screen while the car is stopped, judged from the phone's GPS
 
 ## License
 
