@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oto_background">#1B1916</color>
+    <color name="oto_accent">#E07B5F</color>
+    <color name="oto_accent_dark">#C4553A</color>
+    <color name="oto_text_primary">#F3EFE7</color>
+    <color name="oto_text_secondary">#A8A094</color>
+</resources>

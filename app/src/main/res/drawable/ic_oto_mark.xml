@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OtoBridge mark: a steering wheel whose hub is a phone. Also the notification icon, so it is white on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group android:translateX="-26" android:translateY="-26">
+        <path android:pathData="M31,54 A23,23 0 1 0 77,54 A23,23 0 1 0 31,54 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="6.5" />
+        <path android:pathData="M32,55 H47 M61,55 H76 M54,65 V76" android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round" />
+        <path android:pathData="M50.5,44.5 H57.5 A3.5,3.5 0 0 1 61,48 V62 A3.5,3.5 0 0 1 57.5,65.5 H50.5 A3.5,3.5 0 0 1 47,62 V48 A3.5,3.5 0 0 1 50.5,44.5 Z M49.5,47.5 V60.5 H58.5 V47.5 Z" android:fillColor="#FFFFFFFF" android:fillType="evenOdd" />
+    </group>
+</vector>

@@ -1,9 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="500" height="160" viewBox="0 0 500 160" role="img" aria-label="OtoBridge">
-  <rect width="500" height="160" rx="24" fill="#0F766E"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M32 102 H152"/>
-    <path d="M44 102 Q92 4 140 102"/>
-    <path d="M68 102 V65 M92 102 V53 M116 102 V65"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="160" viewBox="0 0 520 160" role="img" aria-label="OtoBridge">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#DA7350"/>
+      <stop offset="1" stop-color="#B2452C"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="144" height="144" rx="36" fill="url(#g)"/>
+  <g transform="translate(80 80) scale(2.15) translate(-54 -54)" fill="none" stroke="#FFFFFF">
+    <path d="M31,54 A23,23 0 1 0 77,54 A23,23 0 1 0 31,54 Z" stroke-width="6.5"/>
+    <path d="M32,55 H47 M61,55 H76 M54,65 V76" stroke-width="6" stroke-linecap="round"/>
+    <path d="M50.5,44.5 H57.5 A3.5,3.5 0 0 1 61,48 V62 A3.5,3.5 0 0 1 57.5,65.5 H50.5 A3.5,3.5 0 0 1 47,62 V48 A3.5,3.5 0 0 1 50.5,44.5 Z M49.5,47.5 V60.5 H58.5 V47.5 Z" fill="#FFFFFF" fill-rule="evenodd" stroke="none"/>
   </g>
-  <text x="178" y="100" fill="#FFFFFF" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="58" font-weight="700" letter-spacing="-1">OtoBridge</text>
+  <text x="180" y="101" fill="#C4553A" font-family="Georgia, 'Noto Serif', 'Times New Roman', serif" font-size="62" font-weight="600" letter-spacing="-1">OtoBridge</text>
 </svg>

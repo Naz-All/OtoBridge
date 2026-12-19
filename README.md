@@ -85,6 +85,7 @@ Changes since AA Bridge 1.3.0, made by Naz-All in December 2026:
 - Detection of cables and ports that only charge
 - New name, app ID and update source; donation prompts removed
 - Android Auto's keyboard on the car screen while the car is stopped, judged from the phone's GPS
+- A new logo, a warm light and dark theme, and the app translated into Indonesian
 
 ## License
 

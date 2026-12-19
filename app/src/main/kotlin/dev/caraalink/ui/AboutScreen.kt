@@ -7,7 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
-import dev.caraalink.ui.theme.Dash
+import dev.caraalink.ui.theme.Oto
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -34,20 +34,10 @@ fun AboutScreen(onBack: () -> Unit) {
     SubScreen(stringResource(R.string.settings_about), onBack) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp))
-            Box(
-                Modifier.size(72.dp).background(Dash.GlowTeal, RoundedCornerShape(22.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_stat_bridge),
-                    contentDescription = null,
-                    tint = Dash.Teal,
-                    modifier = Modifier.size(42.dp),
-                )
-            }
+            LogoBadge(76.dp)
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = Dash.Text)
-            Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodyLarge, color = Dash.Muted)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = Oto.colors.text)
+            Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodyLarge, color = Oto.colors.muted)
             Spacer(Modifier.height(20.dp))
             Link(stringResource(R.string.about_credit), CREDIT_URL)
             Link(stringResource(R.string.about_all_credits), ALL_CREDITS_URL)

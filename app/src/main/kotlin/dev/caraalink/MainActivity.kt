@@ -30,7 +30,7 @@ import dev.caraalink.usb.isCarAccessory
 import dev.caraalink.wireless.HotspotDiscovery
 import dev.caraalink.ui.theme.OtoBridgeTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT }
+enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, SUPPORT }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
@@ -42,10 +42,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app is always dark, so the system bar icons stay light even in the phone's light mode.
+        // The app follows the phone's light or dark mode, and so do the system bar icons.
         enableEdgeToEdge(
-            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         Log.i(TAG, "onCreate: launch intent action=${intent?.action} extras=${intent?.extras}")
         dev.caraalink.diagnostics.CrashMarker.consumeLastCrash(this)?.let { summary ->
@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
                 var fromSettings by rememberSaveable { mutableStateOf(false) }
                 val back = {
                     screen = when {
-                        fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
+                        fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT || screen == Screen.SUPPORT) -> Screen.SETTINGS
                         else -> Screen.HOME
                     }
                     if (screen == Screen.HOME) fromSettings = false
@@ -79,9 +79,15 @@ class MainActivity : ComponentActivity() {
                         onBack = back,
                         onHelp = { fromSettings = true; screen = Screen.HELP },
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
+                        onSupport = if (dev.caraalink.ui.Donation.available(this)) {
+                            { fromSettings = true; screen = Screen.SUPPORT }
+                        } else {
+                            null
+                        },
                     )
                     Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                     Screen.ABOUT -> AboutScreen(onBack = back)
+                    Screen.SUPPORT -> dev.caraalink.ui.SupportScreen(onBack = back)
                 }
             }
         }

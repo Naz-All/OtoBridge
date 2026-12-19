@@ -51,7 +51,7 @@
     <string name="setup_title">Let\'s set it up</string>
     <string name="setup_subtitle">One time, about 2 minutes.</string>
     <string name="setup_perm_title">Allow notifications, location and microphone</string>
-    <string name="setup_perm_body">Notifications tell you when Android Auto needs a tap. Location sets night mode. The microphone is for voice.</string>
+    <string name="setup_perm_body">Notifications tell you when Android Auto needs a tap. Location sets night mode and unlocks the keyboard when parked. The microphone is for voice.</string>
     <string name="setup_perm_button">Allow</string>
     <string name="setup_dev_title">Turn on Android Auto developer mode</string>
     <string name="setup_dev_body">In Android Auto settings, tap Version 10 times.</string>
@@ -98,4 +98,11 @@
     <string name="tile_link">Link</string>
     <string name="link_wireless_short">Wireless</string>
     <string name="link_cable_short">Cable</string>
+    <string name="support_title">Support OtoBridge</string>
+    <string name="support_body">OtoBridge is free and stays free. If it helps you, you can send a thank-you through QRIS. Any amount, and no obligation.</string>
+    <string name="support_qris">QRIS code for donations</string>
+    <string name="support_save">Save QRIS to gallery</string>
+    <string name="support_how">Scan it from another phone, or save it and open it with "scan from gallery" in your bank or e-wallet app.</string>
+    <string name="support_saved">Saved to Pictures/OtoBridge</string>
+    <string name="support_save_failed">Couldn\'t save the image</string>
 </resources>

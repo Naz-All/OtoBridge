@@ -8,11 +8,11 @@
       so it fell back to the platform's default theme -> that crash.
     -->
     <style name="Theme.CarAALink" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/caraalink_primary</item>
-        <item name="colorPrimaryDark">@color/caraalink_primary_dark</item>
-        <item name="colorAccent">@color/caraalink_primary</item>
-        <item name="android:windowBackground">@color/caraalink_background</item>
-        <item name="android:textColorPrimary">@color/caraalink_text_primary</item>
-        <item name="android:textColorSecondary">@color/caraalink_text_secondary</item>
+        <item name="colorPrimary">@color/oto_accent</item>
+        <item name="colorPrimaryDark">@color/oto_accent_dark</item>
+        <item name="colorAccent">@color/oto_accent</item>
+        <item name="android:windowBackground">@color/oto_background</item>
+        <item name="android:textColorPrimary">@color/oto_text_primary</item>
+        <item name="android:textColorSecondary">@color/oto_text_secondary</item>
     </style>
 </resources>

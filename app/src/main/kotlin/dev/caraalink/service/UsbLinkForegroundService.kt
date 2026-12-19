@@ -664,7 +664,7 @@ class UsbLinkForegroundService : Service() {
         val name = wirelessTarget?.name ?: return
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_bridge)
+            .setSmallIcon(R.drawable.ic_oto_mark)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.wireless_open_to_reconnect, name))
             .setContentIntent(open)
@@ -788,7 +788,7 @@ class UsbLinkForegroundService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_bridge)
+            .setSmallIcon(R.drawable.ic_oto_mark)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(statusText(snapshot))
             .setOngoing(true)

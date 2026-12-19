@@ -1,7 +1,7 @@
 package dev.caraalink.ui
 
 import androidx.compose.ui.graphics.Color
-import dev.caraalink.ui.theme.Dash
+import dev.caraalink.ui.theme.Oto
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -110,9 +110,9 @@ fun SetupScreen(onDone: () -> Unit, onConnectWireless: () -> Unit) {
         requested = true
     }
 
-    Surface(Modifier.fillMaxSize().dashGlow(Dash.GlowIdle), color = Color.Transparent, contentColor = Dash.Text) {
+    Surface(Modifier.fillMaxSize().otoBackground(Oto.colors), color = Color.Transparent, contentColor = Oto.colors.text) {
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())) {
-            BrandBar()
+            TopBar()
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(4.dp))
@@ -120,7 +120,7 @@ fun SetupScreen(onDone: () -> Unit, onConnectWireless: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
 
                 StepCard(1, step, R.string.setup_perm_title, R.string.setup_perm_body) {
-                    GlowButton(stringResource(R.string.setup_perm_button), {
+                    PrimaryButton(stringResource(R.string.setup_perm_button), {
                         if (requested) {
                             context.startActivity(
                                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
@@ -133,7 +133,7 @@ fun SetupScreen(onDone: () -> Unit, onConnectWireless: () -> Unit) {
                 }
                 StepCard(2, step, R.string.setup_dev_title, R.string.setup_dev_body) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
+                        PrimaryButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
                         TextButton(onClick = {
                             AppSettings.setDevModeConfirmed(context, true)
                             step = 3
@@ -144,7 +144,7 @@ fun SetupScreen(onDone: () -> Unit, onConnectWireless: () -> Unit) {
                     Column {
                         MenuHint(stringResource(R.string.menu_start_server))
                         Spacer(Modifier.height(12.dp))
-                        GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
+                        PrimaryButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
                     }
                 }
                 StepCard(4, step, R.string.setup_car_title, R.string.setup_car_body) {

@@ -121,14 +121,14 @@ class CarStatusPresentation(
     ).toInt()
 
     private companion object {
-        // The phone's O21 dashboard palette (ui/theme/Theme.kt Dash).
-        val BACKGROUND = Color.parseColor("#0A0E12")
-        val SURFACE = Color.parseColor("#121A20")
-        val HIGHLIGHT = Color.parseColor("#0F2A2E")
-        val ACCENT = Color.parseColor("#5EEAD4")
-        val BRAND = Color.parseColor("#0D9488")
-        val MUTED = Color.parseColor("#8AA3A8")
-        val TEXT = Color.parseColor("#E8F1F2")
-        val AMBER = Color.parseColor("#FBBF24")
+        // The phone's dark palette (ui/theme/Theme.kt DarkOto): the car screen is always dark, for night driving.
+        val BACKGROUND = Color.parseColor("#1B1916")
+        val SURFACE = Color.parseColor("#2E2A25")
+        val HIGHLIGHT = Color.parseColor("#3B2721")
+        val ACCENT = Color.parseColor("#E07B5F")
+        val BRAND = Color.parseColor("#C4553A")
+        val MUTED = Color.parseColor("#A8A094")
+        val TEXT = Color.parseColor("#F3EFE7")
+        val AMBER = Color.parseColor("#F0B45A")
     }
 }
