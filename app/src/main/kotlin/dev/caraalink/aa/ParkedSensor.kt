@@ -22,12 +22,22 @@ class ParkedSensor(private val context: Context) {
     private val state = ParkedState()
     private var manager: LocationManager? = null
 
-    private val listener = LocationListener { fix: Location ->
-        if (!fix.hasSpeed()) return@LocationListener
-        val before = state.isParked(SystemClock.elapsedRealtime())
-        state.onFix(fix.speed, SystemClock.elapsedRealtime())
-        val after = state.isParked(SystemClock.elapsedRealtime())
-        if (before != after) logger.log("parked=$after speed=${"%.1f".format(fix.speed * 3.6f)} km/h")
+    private var fixes = 0
+
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(fix: Location) {
+            // The first fix and then one a minute, so a drive log shows whether GPS reached the app at all.
+            if (fixes++ % 60 == 0) logger.log("GPS fix #$fixes speed=${if (fix.hasSpeed()) "%.1f km/h".format(fix.speed * 3.6f) else "none"} accuracy=${fix.accuracy.toInt()}m")
+            if (!fix.hasSpeed()) return
+            val before = state.isParked(SystemClock.elapsedRealtime())
+            state.onFix(fix.speed, SystemClock.elapsedRealtime())
+            val after = state.isParked(SystemClock.elapsedRealtime())
+            if (before != after) logger.log("parked=$after speed=${"%.1f".format(fix.speed * 3.6f)} km/h")
+        }
+
+        override fun onProviderEnabled(provider: String) = logger.log("GPS turned on")
+
+        override fun onProviderDisabled(provider: String) = logger.log("GPS turned off -- keyboard stays locked")
     }
 
     /** Listens to GPS; without the location permission or with GPS off the car stays "moving". */

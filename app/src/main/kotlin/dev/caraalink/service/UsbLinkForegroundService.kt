@@ -346,28 +346,36 @@ class UsbLinkForegroundService : Service() {
     }
 
     /**
-     * Android 14 refuses a microphone-typed start from the background (transport reconnects run there),
-     * so fall back to connectedDevice alone rather than failing the session.
+     * Starts in the foreground with every type this drive can use: the microphone for voice, and location
+     * because the GPS speed decides when Android Auto may show its keyboard (aa/ParkedSensor), and up to
+     * Android 12 Wi-Fi Direct scans count as location access too. Location granted "while using the app"
+     * reaches a backgrounded app only through a location-typed foreground service, and Android Auto keeps
+     * this app in the background the whole drive.
+     *
+     * Android 14 refuses the microphone and location types for a start from the background (transport
+     * reconnects run there), so each is dropped in turn rather than failing the session.
      */
-    private fun startForegroundWithMic(wireless: Boolean = false) {
+    private fun startForegroundWithMic() {
         val notification = buildNotification(ConnectionStateHolder.snapshot)
         shownStatus = statusText(ConnectionStateHolder.snapshot)
         val micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        // Wi-Fi Direct scans count as location access up to Android 12, so a reconnect mid-drive needs this type.
-        val location = if (wireless && needsLocationForWifiDirect() && hasFineLocation()) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
         // The microphone type only exists from Android 11; on 10 it's an undeclared type and throws.
-        if (micGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val mic = if (micGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
+        val location = if (hasFineLocation()) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val device = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        for (types in listOf(device or mic or location, device or mic).distinct()) {
             try {
-                startForeground(NOTIFICATION_ID, notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or location)
-                phoneLog.log("service started with microphone")
+                startForeground(NOTIFICATION_ID, notification, types)
+                val withMic = if ((types and mic) != 0) " with microphone" else ""
+                val withLocation = if ((types and location) != 0) ", location" else " (no location: keyboard stays locked)"
+                phoneLog.log("service started$withMic$withLocation")
                 return
             } catch (e: SecurityException) {
-                Log.w(TAG, "startForeground with microphone refused -- retrying connectedDevice only", e)
+                Log.w(TAG, "startForeground with types $types refused -- dropping one", e)
             }
         }
-        phoneLog.log("service started without microphone (permission=$micGranted)")
-        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or location)
+        phoneLog.log("service started without microphone or location (mic permission=$micGranted)")
+        startForeground(NOTIFICATION_ID, notification, device)
     }
 
     private fun needsLocationForWifiDirect() = Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
@@ -379,7 +387,7 @@ class UsbLinkForegroundService : Service() {
 
     private fun beginWireless(target: RememberedCar?) {
         // startForegroundService needs startForeground even when there turns out to be nothing to do.
-        startForegroundWithMic(wireless = true)
+        startForegroundWithMic()
         if (target == null || ConnectionStateHolder.snapshot.link == CarLink.CABLE) {
             wirelessLog.log("start wireless ignored: ${if (target == null) "no car" else "cable session active"}")
             if (session == null) stopSelfCleanly()
@@ -408,7 +416,7 @@ class UsbLinkForegroundService : Service() {
      * keeps the session open and searches again, so turning the hotspot back on reconnects.
      */
     private fun beginHotspot() {
-        startForegroundWithMic(wireless = true)
+        startForegroundWithMic()
         if (ConnectionStateHolder.snapshot.link == CarLink.CABLE) {
             wirelessLog.log("start hotspot ignored: cable session active")
             if (session == null) stopSelfCleanly()
